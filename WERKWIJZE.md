@@ -115,12 +115,24 @@ is één regel in `vercel.json`. Hoe, staat in `README.md` onder *Twee varianten
   met een tijdslimiet. Een CSV met é en ë komt goed over.
 - **Lezen.** `backend/BEVEILIGING.md` §9 en §10, met ook wat nog openstaat.
 
+## Na de afronding — plangroepen los, zoeken en filteren
+
+- **Plangroepen met dezelfde naam bleven niet los.** Las je Invoerlijst 2 een tweede keer in, dan
+  kregen bijvoorbeeld zes regels "Knie" hetzelfde id. Slepen pakte ze allemaal tegelijk, en rechts
+  telde elke Knie dezelfde afspraak mee. In de detailweergave stond die afspraak maar één keer.
+  Nu houdt elke regel zijn eigen plangroep. Werk dat al zo was opgeslagen, wordt bij het openen
+  vanzelf hersteld (`frontend/src/lib/herstel.js`).
+- **Paneel rechts in stap 3.3.** Er is een zoekveld, en je kunt filteren op plangroep, aantal plekken
+  en urgentie. Plangroepen met 0 plekken zijn standaard verborgen. Elke plangroep heeft het
+  urgentielabel in dezelfde kleur als in stap 3.1.
+- **Stap 3.1.** Per plangroep staat er nu "plekken per week" in plaats van minuten per week.
+
 ## Tests (allemaal groen bij de laatste commit)
 
 | Opdracht | Wat het test |
 |---|---|
 | `cd backend && python -m pytest -q` | 1626 tests: rekenkern, pariteit (1473), accounts, stand, projecten, opslag (SQLite en nep-Turso), beveiliging, API |
 | `cd frontend && npm test` | invoerlijsten, rekenkern en export, de middleware, de conventies en de stabiliteitstest |
-| `npm run test:e2e` | de tool doorklikken in Chromium (23 stappen) |
+| `npm run test:e2e` | de tool doorklikken in Chromium, ook oud werk met dubbele plangroepen, zoeken, filters en slepen (27 stappen) |
 | `npm run test:build` | de bouwvarianten, rekenen in de worker en via de server, de simpele variant (9 stappen) |
 | `npm run test:accounts` | het hele verhaal met de echte server: inloggen, opslaan, projecten, beheer, CSV, uitloggen en de lokale modus (34 stappen) |

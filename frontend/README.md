@@ -67,6 +67,7 @@ src/
     data.js                 standaarden, paletten, urgenties, stappen, voorbeelddata
     importers.js            Invoerlijst 1 en 2 en het herstelblad inlezen (op platte rijen)
     voorbeeld.js            het voorbeeld (jaarplan 2027) als complete state, ook bruikbaar in Node
+    herstel.js              oud werk met dubbele plangroep-id's rechtzetten (bij elk inladen)
     exporter.js             het Excel-werkboek bouwen
     download.js             een Blob downloaden
     api.js                  fetch naar de account- en beheer-API met nette fouten
@@ -84,7 +85,7 @@ src/
     stap2/                  Stap2
     stap31/                 Stap31
     stap32/                 Stap32 · FlexVoorbeeld
-    stap33/                 Stap33 · Globaal · Detail · SessiePaneel · helpers
+    stap33/                 Stap33 · Globaal · Detail · SessiePaneel · PlangroepenPaneel · filter · helpers
     gedeeld/                ModKiezer · kleuren
     beheer/                 Beheer · BeheerGebruikers · BeheerLogboek · BeheerSessies · BeheerStand · helpers
 public/                     login.html · login.js · login.css (de inlogpagina, zonder React)

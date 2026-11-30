@@ -2163,6 +2163,105 @@ select.input {
 .balrow.dragging {
   opacity: 0.4;
 }
+/* Zoeken en filteren in "Plangroepen · ingepland / te plannen" (stap 3.3) */
+.pgfilter {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.pgfilter .zoek {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.pgfilter .zoek svg {
+  position: absolute;
+  left: 9px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.pgfilter .zoek .input {
+  width: 100%;
+  padding-left: 30px;
+}
+.pgfilter .keuzes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.pgfilter .keuzes label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.pgfilter .keuzes span,
+.pgfilter .urg > span {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.pgfilter .keuzes select {
+  width: 100%;
+  min-width: 0;
+}
+.pgfilter .urg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.pgfilter .urg > span {
+  width: 100%;
+}
+.pgfilter .urg .chip {
+  cursor: pointer;
+  gap: 5px;
+}
+.pgfilter .urg .chip.uit {
+  opacity: 0.4;
+}
+.pgfilter .urg .chip.aan {
+  box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 45%, transparent);
+}
+.pgfilter .telling {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.pgfilter .link {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+  font-size: inherit;
+}
+.udot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: 1px;
+  flex: none;
+  background: var(--muted);
+}
+.udot.danger {
+  background: var(--danger);
+}
+.udot.warn {
+  background: var(--warn);
+}
+.udot.info {
+  background: var(--info);
+}
+.balrow .urglabel {
+  height: 18px;
+  padding: 0 6px;
+  font-size: 10px;
+  flex: none;
+}
 
 .globaal {
   display: grid;

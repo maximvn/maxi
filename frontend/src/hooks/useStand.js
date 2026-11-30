@@ -50,7 +50,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../lib/api.js'
 import { emptyState } from '../lib/data.js'
-import { STATE_SLEUTEL } from './useHistorie.js'
+import { STATE_SLEUTEL, migreer } from './useHistorie.js'
 import { VIEWS } from './useNavigatie.js'
 
 /** Wachttijd na de laatste wijziging voordat we opslaan. */
@@ -88,7 +88,7 @@ export function leesData(stand) {
 export function splitsData(d) {
   const { _plek, project, exportDate, ...state } = d
   return {
-    state,
+    state: migreer(state),
     plek: _plek && typeof _plek === 'object' ? _plek : {},
     project: project && typeof project === 'object' && typeof project.naam === 'string' ? project : null,
   }

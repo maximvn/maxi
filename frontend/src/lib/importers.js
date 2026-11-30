@@ -25,6 +25,9 @@
  *   3. Invoerlijst 2: zoek per werkblad de kopregel (Verrichtingscode of Plangroep) en lees de rijen;
  *      kamers worden op naam, omschrijving of "Kamer 12" gekoppeld (matchKamers).
  *   4. Urgentie wordt naar een vaste categorie vertaald (normaliseerUrgentie).
+ *   5. Opnieuw inlezen: elke regel houdt de plangroep (en het id) die erbij hoort, gezocht op naam,
+ *      urgentie, contrast en aanvrager. Elke bestaande plangroep hoort bij hooguit één regel, dus
+ *      regels met dezelfde naam blijven losse plangroepen.
  *
  * Waar kan het misgaan en hoe zie je dat
  *   - "Geen werkblad gevonden met de rijen Kamer en Modaliteit": dit is niet Invoerlijst 1.
@@ -414,6 +417,10 @@ export function applyInvoerlijst2(state, parsed, opties = {}) {
   const nieuwe = []
   const geraakteMods = new Set()
   const onbekend = []
+  // Elke bestaande plangroep hoort bij hooguit één regel: zo blijven regels met dezelfde naam
+  // (bv. "Knie" met verschillende urgenties) losse plangroepen, elk met een eigen id.
+  const gebruikt = new Set()
+  const zelfde = (a, b) => norm(a || '') === norm(b || '')
   parsed.plangroepen.forEach((row) => {
     const kamerIds = matchKamers(row.kamer, kamers)
     let modId = kamerIds.length ? kamers.find((k) => k.id === kamerIds[0]).modId : null
@@ -429,7 +436,16 @@ export function applyInvoerlijst2(state, parsed, opties = {}) {
       return
     }
     geraakteMods.add(modId)
-    const oud = bestaande.find((p) => p.modId === modId && norm(p.naam) === norm(row.plangroep))
+    const vrij = (p) => p.modId === modId && !gebruikt.has(p.id) && zelfde(p.naam, row.plangroep)
+    const oud =
+      bestaande.find(
+        (p) =>
+          vrij(p) &&
+          zelfde(p.urgentie, normaliseerUrgentie(row.urgentie)) &&
+          zelfde(p.contrast, row.contrast) &&
+          zelfde(p.aanvrager, row.aanvrager)
+      ) || bestaande.find(vrij)
+    if (oud) gebruikt.add(oud.id)
     const slots = {}
     if (Array.isArray(row.specifiek))
       row.specifiek.forEach((s) => {

@@ -50,6 +50,7 @@ import { bouwWerkboek } from '../lib/exporter.js'
 import { download } from '../lib/download.js'
 import { modSessies } from '../engine/index.js'
 import { VIEWS } from './useNavigatie.js'
+import { migreer } from './useHistorie.js'
 import { SIMPEL } from '../bouwvlaggen.js'
 
 /**
@@ -156,10 +157,11 @@ export function useImportExport({
     async (file) => {
       setBusy(true)
       try {
-        const data = /\.json$/i.test(file.name)
+        const ruw = /\.json$/i.test(file.name)
           ? JSON.parse(await leesTekst(file))
           : parseHerstel(await leesWerkboek(file))
-        if (!data || !data.version) throw new Error('Onbekend bestandsformaat.')
+        if (!ruw || !ruw.version) throw new Error('Onbekend bestandsformaat.')
+        const data = migreer(ruw)
         delete data.exportDate
         delete data._plek
         delete data.project

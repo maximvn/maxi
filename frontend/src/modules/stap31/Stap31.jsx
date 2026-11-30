@@ -329,7 +329,7 @@ export default function Stap31() {
                         </div>
                         <div className="row" onClick={(e) => e.stopPropagation()}>
                           <Chip tone="accent" className="mono">
-                            {(p.aantal || 0) * (p.duur || 0)} min/wk
+                            {p.aantal || 0} plekken/wk
                           </Chip>
                           {ver.length > 0 && (
                             <Chip

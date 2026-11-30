@@ -321,6 +321,101 @@ try {
   fs.unlinkSync(inbed)
 }
 
+// ── D. Oud werk met dubbele plangroep-id's: herstel, zoeken, filters en slepen ───
+{
+  const { maakVoorbeeld } = await import('../src/lib/voorbeeld.js')
+  const { state: vb, ctId } = maakVoorbeeld()
+  // Zoals een eerdere versie het na twee keer inlezen bewaarde: drie keer "Knie" met hetzelfde id.
+  const knie = (aantal, urgentie) => ({
+    ...vb.plangroepen.find((x) => x.modId === ctId),
+    id: 'pg_knie_oud',
+    naam: 'Knie',
+    aantal,
+    duur: 20,
+    urgentie,
+    kamerIds: [],
+    planmoment: 'vrij',
+  })
+  const oud = {
+    ...vb,
+    plan: {},
+    plangroepen: [...vb.plangroepen, knie(0, 'Acuut/z.s.m.'), knie(4, 'Spoed'), knie(15, 'Regulier')],
+  }
+  const ctx = await browser.newContext({ viewport: { width: 1500, height: 940 } })
+  await ctx.addInitScript((json) => {
+    if (!sessionStorage.getItem('gezet')) {
+      localStorage.setItem('rasterplanner2.state', json)
+      sessionStorage.setItem('gezet', '1')
+    }
+  }, JSON.stringify(oud))
+  const d = await ctx.newPage()
+  d.on('pageerror', (e) => fouten.push('paginafout: ' + e.message))
+  d.on('console', (m) => m.type() === 'error' && fouten.push('console: ' + m.text().slice(0, 300)))
+  await d.goto(URL_TOOL)
+  await d.waitForTimeout(700)
+  const rijen = d.locator('.balrow').filter({ hasText: 'Knie' })
+  const telVan = async (i) => (await rijen.nth(i).locator('.cnt').innerText()).replace(/\s/g, '')
+  await stap('oud werk: de drie Knie-plangroepen zijn weer los (eigen id, eigen label)', async () => {
+    await d.getByText('Doorgaan waar je gebleven was').click()
+    await d.waitForTimeout(400)
+    await d.locator('.step').filter({ hasText: 'Sessierooster' }).click()
+    await d.waitForTimeout(400)
+    await d.locator('th.mod[title*="van CT "]').click()
+    await d.waitForTimeout(400)
+    await d.locator('.substep').nth(2).click()
+    await d.waitForTimeout(400)
+    await d.locator('[data-pgzoek]').fill('knie')
+    await d.waitForTimeout(200)
+    assert.equal(await rijen.count(), 2, 'standaard staat de Knie met 0 plekken er niet bij')
+    await d.locator('[data-pgplekken]').selectOption('alle')
+    await d.waitForTimeout(200)
+    assert.equal(await rijen.count(), 3)
+    const ids = await rijen.evaluateAll((els) => els.map((e) => e.dataset.pgid))
+    assert.equal(new Set(ids).size, 3, ids.join(', '))
+    assert.deepEqual(await rijen.locator('.urglabel').allInnerTexts(), ['Acuut/z.s.m.', 'Spoed', 'Regulier'])
+    assert.match(await rijen.nth(0).locator('.urglabel').getAttribute('class'), /danger/)
+  })
+  await stap('filter op urgentie: alleen Spoed', async () => {
+    await d.locator('[data-pgurg="Spoed"]').click()
+    await d.waitForTimeout(200)
+    assert.equal(await rijen.count(), 1)
+    assert.match(await rijen.first().innerText(), /Spoed/)
+    await d.locator('[data-pgurg="Spoed"]').click()
+    await d.waitForTimeout(200)
+    assert.equal(await rijen.count(), 3)
+  })
+  await stap('slepen: één Knie naar een sessie zet er precies één bij, alleen bij die Knie', async () => {
+    const voor = [await telVan(0), await telVan(1), await telVan(2)]
+    assert.deepEqual(voor, ['0/0', '0/4', '0/15'])
+    await d.locator('[data-pgzoek]').fill('Regulier')
+    await d.waitForTimeout(200)
+    const regulier = d.locator('.balrow').filter({ hasText: 'Knie' })
+    assert.equal(await regulier.count(), 1)
+    await d.locator('.gsess').first().scrollIntoViewIfNeeded()
+    await regulier.scrollIntoViewIfNeeded()
+    const rb = await regulier.boundingBox()
+    const sb = await d.locator('.gsess').first().boundingBox()
+    await sleep(d, rb, sb.x + sb.width / 2, sb.y + sb.height / 2)
+    await d.locator('[data-pgzoek]').fill('knie')
+    await d.waitForTimeout(200)
+    assert.deepEqual([await telVan(0), await telVan(1), await telVan(2)], ['0/0', '0/4', '1/15'], await meldingen(d))
+    const lijnen = d.locator('.gsess').first().locator('.pgline').filter({ hasText: 'Knie' })
+    assert.equal(await lijnen.count(), 1, 'in de sessie staat één regel Knie')
+    assert.equal((await lijnen.first().locator('b').innerText()).trim(), '1')
+    await d.getByText('Weergave 2 · Detail').click()
+    await d.waitForTimeout(400)
+    assert.equal(await d.locator('.appt').filter({ hasText: 'Knie' }).count(), 1, 'detail toont dezelfde ene afspraak')
+  })
+  await stap('stap 3.1 toont plekken per week in plaats van minuten', async () => {
+    await d.locator('.substep').nth(0).click()
+    await d.waitForTimeout(300)
+    const chips = await d.locator('.pgcard .ph .chip.accent').allInnerTexts()
+    assert.ok(chips.length && chips.every((c) => /plekken\/wk$/.test(c.trim())), chips.slice(0, 3).join(' | '))
+    assert.ok(chips.some((c) => /^15 plekken\/wk$/.test(c.trim())))
+  })
+  await ctx.close()
+}
+
 await browser.close()
 await stap('geen fouten in de browserconsole', async () => {
   assert.deepEqual(fouten, [])

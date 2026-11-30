@@ -8,7 +8,7 @@
  *   flexblokken verschuiven en verlengen, gaten sluiten, en een zijpaneel per sessie.
  *
  * Plaats in de tool
- *   view "stap33"; Globaal.jsx, Detail.jsx en SessiePaneel.jsx zijn de delen; rekenen via
+ *   view "stap33"; Globaal.jsx, Detail.jsx, SessiePaneel.jsx en PlangroepenPaneel.jsx zijn de delen; rekenen via
  *   hooks/useRekenen.js (maakVoorstel); kleine handelingen direct via de rekenkern.
  *
  * Leest uit de context
@@ -35,7 +35,7 @@
  *   - "Nog te plannen" blijft staan: verruim sessies, voeg sessies toe of verlaag de flex.
  */
 import React, { useState, useMemo, useEffect, useRef } from 'react'
-import { Icon, Btn, IconBtn, Seg, Chip, Empty, Banner, Bar, Kpi, useConfirm, useDrag } from '../../ui/index.js'
+import { Icon, Btn, IconBtn, Seg, Empty, Banner, Kpi, useConfirm, useDrag } from '../../ui/index.js'
 import { paletFor, iconForModality } from '../../lib/data.js'
 import { toMin, clamp, snap, sum } from '../../lib/util.js'
 import { useApp } from '../../context/AppContext.jsx'
@@ -45,6 +45,7 @@ import SessieDialoog from '../../dialogen/SessieDialoog.jsx'
 import Globaal from './Globaal.jsx'
 import Detail from './Detail.jsx'
 import SessiePaneel from './SessiePaneel.jsx'
+import PlangroepenPaneel from './PlangroepenPaneel.jsx'
 import * as E from '../../engine/index.js'
 
 /**
@@ -551,67 +552,16 @@ export default function Stap33() {
                   toast={toast}
                 />
               )}
-              <div className="card pad" style={{ padding: 14 }}>
-                <div className="row between" style={{ marginBottom: 8 }}>
-                  <h3 style={{ fontSize: 14 }}>Plangroepen · ingepland / te plannen</h3>
-                  {restTotaal > 0 ? (
-                    <Chip tone="warn" size="sm">
-                      {restTotaal} te plannen
-                    </Chip>
-                  ) : (
-                    <Chip tone="ok" size="sm">
-                      balans ✓
-                    </Chip>
-                  )}
-                </div>
-                <p className="tiny muted" style={{ marginBottom: 10 }}>
-                  Sleep een plangroep naar een sessie om een afspraak toe te voegen. Klik om de afspraken van die
-                  plangroep te markeren.
-                </p>
-                <div className="balans">
-                  {bal.map((b) => {
-                    const st =
-                      b.aantal === 0 ? '' : b.gepland === b.aantal ? 'ok' : b.gepland < b.aantal ? 'under' : 'over'
-                    const c = colorOf(b.pg.id)
-                    return (
-                      <div
-                        key={b.pg.id}
-                        className={`balrow ${st} ${selPg === b.pg.id ? 'sel' : ''} ${drag?.payload?.pgId === b.pg.id ? 'dragging' : ''}`}
-                        style={{ '--tint': c, touchAction: 'none' }}
-                        onPointerDown={(e) => {
-                          if (e.button === 0) dragPg(e, b.pg)
-                        }}
-                        onClick={() => setSelPg(selPg === b.pg.id ? null : b.pg.id)}
-                        title={`${b.pg.naam}: ${b.gepland} ingepland van ${b.aantal} · ${b.pg.duur} min · ${b.pg.kamerIds?.length ? b.pg.kamerIds.map((id) => E.kamerById(state, id)?.naam).join(', ') : 'alle kamers'}`}
-                      >
-                        <i />
-                        <div className="truncate">
-                          <div className="nm truncate">{b.pg.naam}</div>
-                          <div className="sub">
-                            {b.pg.duur} min · {b.pg.planmoment === 'specifiek' ? 'specifiek moment' : 'vrij'}
-                            {b.pg.kamerIds?.length
-                              ? ` · ${b.pg.kamerIds
-                                  .map((id) => E.kamerById(state, id)?.naam)
-                                  .filter(Boolean)
-                                  .join(', ')}`
-                              : ''}
-                          </div>
-                        </div>
-                        <span className="cnt">
-                          {b.gepland} / {b.aantal}
-                        </span>
-                        <Bar
-                          value={b.gepland}
-                          max={b.aantal}
-                          color={st === 'over' ? 'var(--danger)' : st === 'under' ? 'var(--warn)' : 'var(--ok)'}
-                          thin
-                        />
-                      </div>
-                    )
-                  })}
-                  {!bal.length && <div className="small muted">Nog geen plangroepen (stap 3.1).</div>}
-                </div>
-              </div>
+              <PlangroepenPaneel
+                state={state}
+                bal={bal}
+                restTotaal={restTotaal}
+                colorOf={colorOf}
+                selPg={selPg}
+                setSelPg={setSelPg}
+                drag={drag}
+                dragPg={dragPg}
+              />
               {meldingen.length > 0 && (
                 <div className="col" style={{ gap: 6 }}>
                   {meldingen.map((m, i) => (

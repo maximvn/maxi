@@ -44,6 +44,8 @@ import * as E from '../src/engine/index.js'
 import { bouwWerkboek } from '../src/lib/exporter.js'
 import { toMin } from '../src/lib/util.js'
 import { parseWerkboek } from '../src/excel/excelParse.js'
+import { herstelPlangroepIds } from '../src/lib/herstel.js'
+import { filterBalans, urgentieKeuzes } from '../src/modules/stap33/filter.js'
 
 const require = createRequire(import.meta.url)
 const XLSX = require('xlsx')
@@ -463,6 +465,121 @@ test('Export: werkblad per kamer, hersteldata rondreis', () => {
   assert.equal(back.kamers.length, state.kamers.length)
   assert.equal(Object.keys(back.plan).length, Object.keys(state.plan).length)
   assert.equal(back.rooster.sessies.length, state.rooster.sessies.length)
+})
+
+// ------------------------------------------------------- plangroepen met dezelfde naam blijven los
+/**
+ * Invoerlijst 2 met zes keer "Knie" (andere urgentie, contrast of aanvrager) voor kamer MRI 1.
+ * @returns {object} uitkomst van parseInvoerlijst2
+ */
+const zesKeerKnie = () => {
+  const wb = XLSX.utils.book_new()
+  const kop = [
+    'Plangroep',
+    'Kamer',
+    'Met / zonder contrast',
+    'Type aanvrager',
+    'Urgentie',
+    'Aantal plekken per week',
+    'Duur afspraak',
+  ]
+  const rijen = [
+    ['Knie', 'MRI 1', 'Zonder', 'Ortho', 'Regulier', 15, 20],
+    ['Knie', 'MRI 1', 'Zonder', 'Ortho', 'Spoed', 1, 20],
+    ['Knie', 'MRI 1', 'Zonder', 'SEH', 'Acuut', 0, 20],
+    ['Knie', 'MRI 1', 'Met', 'Ortho', 'Regulier', 0, 20],
+    ['Knie', 'MRI 1', 'Zonder', 'Huisarts', 'Regulier', 0, 20],
+    ['Knie', 'MRI 1', 'Zonder', 'Sport', 'Semi-spoed', 2, 20],
+  ]
+  XLSX.utils.book_append_sheet(
+    wb,
+    XLSX.utils.aoa_to_sheet([['Plangroepen'], [], [], [], [], [], [], kop, ...rijen]),
+    'Plangroepen'
+  )
+  return parseInvoerlijst2(parseWerkboek(XLSX.write(wb, { bookType: 'xlsx', type: 'buffer' }), 'knie.xlsx'))
+}
+
+test('Invoerlijst 2 twee keer inlezen: zes keer "Knie" blijven zes plangroepen met elk een eigen id', () => {
+  const p = zesKeerKnie()
+  let st = applyInvoerlijst1(emptyState(), parseInvoerlijst1(wb1))
+  st = applyInvoerlijst2(st, p).state
+  const ids1 = st.plangroepen.filter((x) => x.naam === 'Knie').map((x) => x.id)
+  assert.equal(new Set(ids1).size, 6)
+  st = applyInvoerlijst2(st, p).state
+  const knie = st.plangroepen.filter((x) => x.naam === 'Knie')
+  assert.equal(new Set(knie.map((x) => x.id)).size, 6, 'na de tweede keer nog steeds zes verschillende id-s')
+  assert.deepEqual(
+    knie.map((x) => x.id),
+    ids1,
+    'elke regel houdt zijn eigen plangroep'
+  )
+  assert.deepEqual(
+    knie.map((x) => x.urgentie),
+    ['Regulier', 'Spoed', 'Acuut/z.s.m.', 'Regulier', 'Regulier', 'Semi-spoed']
+  )
+})
+
+test('Herstel van oud werk: dubbele plangroep-id-s worden uniek, afspraken gaan eerst naar de grootste', () => {
+  const pg = (aantal, urgentie) => ({ id: 'pg_knie', modId: 'm', naam: 'Knie', aantal, duur: 20, urgentie })
+  const appts = Array.from({ length: 4 }, (_, i) => ({
+    id: 'a' + i,
+    pgId: 'pg_knie',
+    start: 480 + i * 20,
+    end: 500 + i * 20,
+  }))
+  const oud = {
+    kamers: [],
+    plangroepen: [pg(0, 'Acuut/z.s.m.'), pg(1, 'Spoed'), pg(2, 'Regulier'), { id: 'pg_x', naam: 'Enkel', aantal: 3 }],
+    rooster: { sessies: [{ id: 's1' }] },
+    plan: { s1: { appts: [...appts, { id: 'b', pgId: 'pg_x', start: 600, end: 620 }], flex: [] } },
+  }
+  const nieuw = herstelPlangroepIds(oud)
+  const ids = nieuw.plangroepen.map((p) => p.id)
+  assert.equal(new Set(ids).size, 4)
+  assert.equal(nieuw.plangroepen[2].id, 'pg_knie', 'de variant met het hoogste aantal houdt het oude id')
+  const tel = {}
+  nieuw.plan.s1.appts.forEach((a) => (tel[a.pgId] = (tel[a.pgId] || 0) + 1))
+  assert.equal(tel.pg_knie, 2 + 1, 'grootste vol (2), plus wat er overblijft')
+  assert.equal(tel[nieuw.plangroepen[1].id], 1, 'daarna de variant met 1 plek')
+  assert.equal(tel[nieuw.plangroepen[0].id], undefined, 'de variant met 0 plekken krijgt niets')
+  assert.equal(tel.pg_x, 1, 'andere plangroepen blijven ongemoeid')
+  assert.equal(herstelPlangroepIds(nieuw), nieuw, 'niets dubbel: dezelfde state terug')
+})
+
+test('Paneel stap 3.3: zoeken, 0 plekken verborgen, filter op plangroep en urgentie', () => {
+  const b = (id, naam, aantal, gepland, urgentie = '', extra = {}) => ({
+    pg: { id, naam, urgentie, ...extra },
+    aantal,
+    gepland,
+    rest: Math.max(0, aantal - gepland),
+  })
+  const bal = [
+    b('1', 'Knie', 15, 3, 'Regulier'),
+    b('2', 'Knie', 0, 0, 'Acuut/z.s.m.'),
+    b('3', 'Knie', 0, 1, 'Spoed'),
+    b('4', 'MRC stress', 6, 6, 'Semi-spoed'),
+    b('5', 'Enkel', 0, 0, '', { aanvrager: 'Orthopedie' }),
+  ]
+  const ids = (f) => filterBalans(bal, f).map((x) => x.pg.id)
+  assert.deepEqual(ids({}), ['1', '3', '4'], 'standaard: 0 plekken weg, behalve als er al iets staat')
+  assert.deepEqual(ids({ plekken: 'alle' }), ['1', '2', '3', '4', '5'])
+  assert.deepEqual(ids({ plekken: 'nul' }), ['2', '3', '5'])
+  assert.deepEqual(ids({ plekken: 'te-plannen' }), ['1'])
+  assert.deepEqual(ids({ zoek: 'knie' }), ['1', '3'])
+  assert.deepEqual(ids({ zoek: 'ORTHO', plekken: 'alle' }), ['5'], 'zoekt ook in de aanvrager')
+  assert.deepEqual(ids({ naam: 'Knie', plekken: 'alle' }), ['1', '2', '3'])
+  assert.deepEqual(ids({ urgenties: ['Spoed', 'Semi-spoed'] }), ['3', '4'])
+  assert.deepEqual(ids({ urgenties: [''], plekken: 'alle' }), ['5'], '"" = zonder urgentie')
+  assert.deepEqual(
+    urgentieKeuzes(bal).map((u) => [u.key, u.tone, u.n]),
+    [
+      ['Acuut/z.s.m.', 'danger', 1],
+      ['Spoed', 'danger', 1],
+      ['Semi-spoed', 'warn', 1],
+      ['Regulier', 'soft', 1],
+      ['', '', 1],
+    ]
+  )
 })
 
 console.log(`\n${n} tests geslaagd`)

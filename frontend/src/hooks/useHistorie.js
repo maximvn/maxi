@@ -19,7 +19,8 @@
  *   Zie "Schrijft naar de context".
  *
  * Hoe het werkt
- *   1. Bij het starten: de state uit localStorage ("rasterplanner2.state"), bijgewerkt door migreer;
+ *   1. Bij het starten: de state uit localStorage ("rasterplanner2.state"), bijgewerkt door migreer
+ *      (ook gebruikt door useStand en useImportExport bij het inladen van werk);
  *      anders een lege state.
  *   2. setState(fn, {undoable}) zet de vorige state op de stapel (maximaal 60) en wist "opnieuw".
  *      Geeft fn dezelfde state terug, dan gebeurt er niets.
@@ -34,6 +35,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { emptyState } from '../lib/data.js'
+import { herstelPlangroepIds } from '../lib/herstel.js'
 
 export const STATE_SLEUTEL = 'rasterplanner2.state'
 const MAX_STAPPEN = 60
@@ -41,7 +43,8 @@ const MAX_STAPPEN = 60
 /**
  * Brengt een opgeslagen state van een eerdere versie bij. Eerdere versies gebruikten 08:00–12:00 als
  * standaardochtend; nu 08:30–12:30. Kamers die nog exact op de oude standaard staan en nog geen
- * ochtendsessies hebben, schuiven mee.
+ * ochtendsessies hebben, schuiven mee. Plangroepen die per ongeluk hetzelfde id deelden, krijgen
+ * elk een eigen id (lib/herstel.js). Gebruikt bij elk inladen: deze browser, de server en een export.
  * @param {object} st
  * @returns {object}
  */
@@ -49,7 +52,7 @@ export function migreer(st) {
   if (!st || !Array.isArray(st.kamers)) return st
   const metSessies = new Set((st.rooster?.sessies || []).filter((x) => x.dagdeel === 'ochtend').map((x) => x.kamerId))
   return {
-    ...st,
+    ...herstelPlangroepIds(st),
     kamers: st.kamers.map((k) =>
       k.dagdelen?.ochtend?.start === '08:00' && k.dagdelen.ochtend.eind === '12:00' && !metSessies.has(k.id)
         ? { ...k, dagdelen: { ...k.dagdelen, ochtend: { ...k.dagdelen.ochtend, start: '08:30', eind: '12:30' } } }

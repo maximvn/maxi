@@ -22,6 +22,7 @@
  * Hoe het werkt
  *   1. + voegt een afspraak toe op de eerste vrije plek; − haalt de laatste van die plangroep weg.
  *   2. Een sessie licht rood op (flash) als een handeling niet mocht.
+ *   3. Plangroepen met dezelfde naam zijn losse regels; het bolletje heeft de kleur van de urgentie.
  *
  * Waar kan het misgaan en hoe zie je dat
  *   - + doet niets maar geeft een melding: de plangroep mag hier niet of de sessie is vol.
@@ -30,6 +31,7 @@ import React, { useState } from 'react'
 import { Icon, Bar } from '../../ui/index.js'
 import { toMin, fmt, DAG_LABEL, DAGDEEL_LABEL } from '../../lib/util.js'
 import { bereik, sleepKlasse } from './helpers.js'
+import { urgentieTone } from './filter.js'
 import * as E from '../../engine/index.js'
 
 /**
@@ -143,9 +145,12 @@ export default function Globaal({
                           opacity: selPg && selPg !== p.id ? 0.45 : 1,
                           borderLeft: `3px solid ${colorOf(p.id)}`,
                         }}
-                        title={`${p.naam} · ${tel[p.id]} × ${p.duur} min`}
+                        title={`${p.naam}${p.urgentie ? ` · ${p.urgentie}` : ''} · ${tel[p.id]} × ${p.duur} min`}
                       >
-                        <span className="nm">{p.naam}</span>
+                        <span className="nm">
+                          {p.urgentie && <i className={`udot ${urgentieTone(p.urgentie)}`} />}
+                          {p.naam}
+                        </span>
                         <span className="ct">
                           <button type="button" onClick={() => removeLast(s.id, p.id)} title="Eén minder">
                             <Icon name="minus" size={10} stroke={3} />
@@ -171,7 +176,11 @@ export default function Globaal({
                               type="button"
                               key={p.id}
                               className={t.ok ? '' : 'na'}
-                              title={t.ok ? `${p.naam} toevoegen (${p.duur} min)` : t.reden}
+                              title={
+                                t.ok
+                                  ? `${p.naam}${p.urgentie ? ` · ${p.urgentie}` : ''} toevoegen (${p.duur} min)`
+                                  : t.reden
+                              }
                               onClick={() => {
                                 addAppt(s.id, p.id)
                                 setAddFor(null)
@@ -186,7 +195,10 @@ export default function Globaal({
                                   flex: 'none',
                                 }}
                               />
-                              <span className="grow truncate">{p.naam}</span>
+                              <span className="grow truncate">
+                                {p.urgentie && <i className={`udot ${urgentieTone(p.urgentie)}`} />}
+                                {p.naam}
+                              </span>
                               <span className="tiny muted">{p.duur}′</span>
                               {!t.ok && <Icon name="warn" size={11} style={{ color: 'var(--danger)' }} />}
                             </button>
