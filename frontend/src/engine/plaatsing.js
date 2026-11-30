@@ -221,6 +221,8 @@ export function voegAfspraakToe(state, sessieId, pgId, vanaf = null) {
   if (!sessie || !pg || !kamer) return { state, error: 'Sessie of plangroep niet gevonden.' }
   const regel = toegestaan(pg, kamer, sessie)
   if (!regel.ok) return { state, error: regel.reden }
+  if (pg.duur === 0)
+    return { state, error: `${pg.naam} heeft nog geen duur per afspraak (0 min). Vul die eerst in bij stap 3.1.` }
   const entry = getEntry(state.plan, sessieId)
   const duur = Math.max(STAP, pg.duur || STAP)
   if (vanaf != null) {

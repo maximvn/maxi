@@ -2237,6 +2237,14 @@ select.input {
   text-decoration: underline;
   font-size: inherit;
 }
+.field.geenduur .stepper {
+  border-color: var(--warn);
+  box-shadow: 0 0 0 3px var(--warn-soft);
+}
+.field.geenduur .help {
+  color: var(--warn);
+  font-weight: 600;
+}
 .ulabel {
   flex: none;
   display: inline-block;

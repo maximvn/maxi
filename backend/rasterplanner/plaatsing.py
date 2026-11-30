@@ -208,6 +208,9 @@ def voeg_afspraak_toe(state: dict, sessie_id: Any, pg_id: Any, vanaf: Any = None
     regel = toegestaan(pg, kamer, sessie)
     if not regel["ok"]:
         return {"state": state, "error": regel["reden"]}
+    if js_is(prop(pg, "duur"), 0):
+        return {"state": state, "error": f"{js_tekst(prop(pg, 'naam'))} heeft nog geen duur per afspraak (0 min). "
+                                         f"Vul die eerst in bij stap 3.1."}
     entry = get_entry(state.get("plan"), sessie_id)
     duur = jmax(STAP, of(pg.get("duur"), STAP))
     if vanaf is not None:

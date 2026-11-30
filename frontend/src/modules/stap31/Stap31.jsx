@@ -23,6 +23,8 @@
  *   1. Elke regel is een plangroep; klik open voor de details (kamers, planmoment, verrichtingen).
  *   2. Specifiek planmoment: alleen de aangevinkte dag|dagdeel-combinaties; grijs = geen sessie op dat moment.
  *   3. Urgentie heeft vaste categorieën (lib/data.js, URGENTIES).
+ *   4. Duur 0 min (geen vaste duur in de invoerlijst) valt op met een geel label; zo'n plangroep
+ *      wordt niet ingepland tot de duur is ingevuld.
  *
  * Waar kan het misgaan en hoe zie je dat
  *   - Een plangroep komt nergens in het raster: haar kamers of planmoment passen op geen enkele sessie.
@@ -319,10 +321,18 @@ export default function Stap31() {
                                 {probleem}
                               </Chip>
                             )}
+                            {p.duur === 0 && (
+                              <Chip size="sm" tone="warn" className="geenduur">
+                                Geen duur (0 min)
+                              </Chip>
+                            )}
                           </div>
                           <div className="small muted truncate" style={{ marginTop: 2 }}>
-                            {p.aantal}/week · {p.duur} min · {kamerNamen.length ? kamerNamen.join(', ') : 'Alle kamers'}{' '}
-                            · {moment}
+                            {p.aantal}/week ·{' '}
+                            <span style={p.duur === 0 ? { color: 'var(--warn)', fontWeight: 700 } : undefined}>
+                              {p.duur} min
+                            </span>{' '}
+                            · {kamerNamen.length ? kamerNamen.join(', ') : 'Alle kamers'} · {moment}
                             {p.contrast ? ` · ${p.contrast}` : ''}
                             {p.aanvrager ? ` · ${p.aanvrager}` : ''}
                           </div>
@@ -361,11 +371,19 @@ export default function Stap31() {
                             <Field label="Aantal afspraken per week">
                               <Num value={p.aantal} onChange={(v) => upd(p.id, { aantal: v })} min={0} max={999} />
                             </Field>
-                            <Field label="Duur per afspraak">
+                            <Field
+                              label="Duur per afspraak"
+                              help={
+                                p.duur === 0
+                                  ? 'Geen vaste duur in de invoerlijst. Vul de duur in; met 0 min wordt deze plangroep niet ingepland.'
+                                  : undefined
+                              }
+                              className={p.duur === 0 ? 'geenduur' : ''}
+                            >
                               <Num
                                 value={p.duur}
                                 onChange={(v) => upd(p.id, { duur: v })}
-                                min={5}
+                                min={0}
                                 max={480}
                                 step={5}
                                 unit="min"

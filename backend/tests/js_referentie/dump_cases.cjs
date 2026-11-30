@@ -109,6 +109,10 @@ for (const mod of ['Bucky', 'Echo', 'Echo Mamma', 'Doorlichting', 'Vacuümbiopsi
   voeg('voorstel|CT|overvol', 'job', [{ type: 'voorstel', args: [s7, ct] }])
   const s8 = variant(BASIS.regulier, ct, {}); s8.plangroepen.forEach((p) => { p.duur = 7; p.aantal = 3 })
   voeg('voorstel|CT|oneven duur', 'job', [{ type: 'voorstel', args: [s8, ct] }])
+  // geen vaste duur (0 min): niet inplannen, melding; handmatig toevoegen geeft een fout
+  const s9 = variant(BASIS.regulier, ct, {}); s9.plangroepen[0].duur = 0; s9.plangroepen[1].duur = 0; s9.plangroepen[1].aantal = 0
+  voeg('voorstel|CT|duur0', 'job', [{ type: 'voorstel', args: [s9, ct] }])
+  voeg('fn|voegAfspraakToe|duur0', 'fn', [s9, s9.rooster.sessies.find((x) => s9.kamers.find((k) => k.id === x.kamerId)?.modId === ct).id, s9.plangroepen[0].id, null], 'voegAfspraakToe')
 }
 
 // ── 4. Sessierooster vullen ────────────────────────────────────────────────────────────────────

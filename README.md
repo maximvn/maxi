@@ -41,7 +41,7 @@ npm run test:e2e                    # de tool doorklikken in Chromium (27 stappe
 npm run test:build                  # alle bouwvarianten + rekenen via de Python-server
 
 cd backend && pip install -r requirements.txt
-python -m pytest -q                 # Python: unit, server, documentatie en pariteit (1473 gevallen)
+python -m pytest -q                 # Python: unit, server, documentatie en pariteit (1475 gevallen)
 python server.py                    # server op http://127.0.0.1:8000 (serveert ook frontend/dist)
 ```
 

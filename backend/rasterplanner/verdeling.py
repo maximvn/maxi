@@ -28,6 +28,7 @@ Hoe het werkt
    capaciteit niet wordt overschreden (bij gelijke vulgraad de eerste in weekvolgorde).
 3. Past een afspraak nergens: +1 bij ``onplaatsbaar`` voor die plangroep.
 4. Een plangroep zonder enige toegestane sessie: alle afspraken onplaatsbaar, met een melding.
+5. Een plangroep met duur 0 (geen vaste afspraakduur): niet ingepland, alles onplaatsbaar, met een melding.
 
 Waar kan het misgaan en hoe zie je dat
 --------------------------------------
@@ -39,7 +40,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .hulp.js import INF, jmax, js_round, js_tekst, of, prop, sorteer
+from .hulp.js import INF, jmax, js_is, js_round, js_tekst, of, prop, sorteer
 from .hulp.spoor import GEEN_SPOOR, Spoor
 from .opzoeken import STAP
 from .regels import toegestaan
@@ -56,6 +57,12 @@ def verdeel_vraag(pgs: list[dict], sessies: list[dict], cap: dict[Any, dict], sp
         pg, toeg = v["pg"], v["toeg"]
         n = jmax(0, js_round(of(pg.get("aantal"), 0)))
         duur = jmax(STAP, of(pg.get("duur"), STAP))
+        if js_is(prop(pg, "duur"), 0) and n > 0:
+            onplaatsbaar[pg.get("id")] = n
+            meldingen.append({"type": "error", "msg": f"{js_tekst(prop(pg, 'naam'))}: geen duur per afspraak ingesteld "
+                                                      f"(0 min, stap 3.1) — {js_tekst(n)} afspraken niet ingepland."})
+            spoor.stap("verdeling.pg", plangroep=pg.get("naam"), geen_duur=True, gevraagd=n, onplaatsbaar=n)
+            continue
         if not toeg and n > 0:
             onplaatsbaar[pg.get("id")] = n
             meldingen.append({"type": "error", "msg": f"{js_tekst(prop(pg, 'naam'))}: geen enkele sessie voldoet aan kamer/planmoment "

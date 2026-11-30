@@ -10,7 +10,7 @@ ze in de bestanden die bij elk onderdeel worden genoemd.
 - **Eerst testen, dan pas "klaar".** Bij elk onderdeel zijn alle tests opnieuw gedraaid, en de
   schermen zijn bekeken met schermafdrukken.
 - **Rekenen gebeurt twee keer, en precies hetzelfde.** De rekenkern bestaat in JavaScript (in de
-  browser) en in Python (op de server). Een pariteitstest vergelijkt ze op 1473 gevallen, tot op
+  browser) en in Python (op de server). Een pariteitstest vergelijkt ze op 1475 gevallen, tot op
   de id's na. Wie de rekenlogica wijzigt, doet dat dus in beide en draait daarna de pariteit.
 - **Geen geheimen in de code.** Wachtwoorden, sleutels en tokens staan nooit in de code, in commits
   of in een chat. Ze staan alleen in de instellingen van Vercel of op de server. `.env`-bestanden
@@ -126,6 +126,9 @@ is één regel in `vercel.json`. Hoe, staat in `README.md` onder *Twee varianten
   en urgentie. Plangroepen met 0 plekken zijn standaard verborgen. Elke plangroep heeft het
   urgentielabel in dezelfde kleur als in stap 3.1.
 - **Stap 3.1.** Per plangroep staat er nu "plekken per week" in plaats van minuten per week.
+- **Geen vaste duur.** Heeft een plangroep in Invoerlijst 2 geen duur, dan wordt die 0 min in plaats
+  van 15 min. Stap 3.1 toont dat met een geel label "Geen duur (0 min)". Het voorstel slaat zo'n
+  plangroep over, met een melding, tot de duur is ingevuld. Dat is aangepast in JavaScript en in Python.
 - **Urgentie in het raster.** In de globale weergave en in de detailweergave staat onder de naam
   een kort label met de urgentie, zoals "Regulier" of "Kort 1 wk", in de kleur van stap 3.1.
 
@@ -133,7 +136,7 @@ is één regel in `vercel.json`. Hoe, staat in `README.md` onder *Twee varianten
 
 | Opdracht | Wat het test |
 |---|---|
-| `cd backend && python -m pytest -q` | 1626 tests: rekenkern, pariteit (1473), accounts, stand, projecten, opslag (SQLite en nep-Turso), beveiliging, API |
+| `cd backend && python -m pytest -q` | 1628 tests: rekenkern, pariteit (1475), accounts, stand, projecten, opslag (SQLite en nep-Turso), beveiliging, API |
 | `cd frontend && npm test` | invoerlijsten, rekenkern en export, de middleware, de conventies en de stabiliteitstest |
 | `npm run test:e2e` | de tool doorklikken in Chromium, ook oud werk met dubbele plangroepen, zoeken, filters en slepen (27 stappen) |
 | `npm run test:build` | de bouwvarianten, rekenen in de worker en via de server, de simpele variant (9 stappen) |

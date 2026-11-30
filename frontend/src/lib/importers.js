@@ -24,7 +24,9 @@
  *   2. Toepassen: bestaande kamers met dezelfde naam houden hun id, tijden en planregels.
  *   3. Invoerlijst 2: zoek per werkblad de kopregel (Verrichtingscode of Plangroep) en lees de rijen;
  *      kamers worden op naam, omschrijving of "Kamer 12" gekoppeld (matchKamers).
- *   4. Urgentie wordt naar een vaste categorie vertaald (normaliseerUrgentie).
+ *   4. Urgentie wordt naar een vaste categorie vertaald (normaliseerUrgentie). Een lege duur wordt
+ *      0 min (stap 3.1 toont dat als afwijking; het voorstel slaat hem over). Opnieuw inlezen houdt
+ *      een zelf ingevulde duur, behalve 15 min: dat was de oude standaard bij een lege cel.
  *   5. Opnieuw inlezen: elke regel houdt de plangroep (en het id) die erbij hoort, gezocht op naam,
  *      urgentie, contrast en aanvrager. Elke bestaande plangroep hoort bij hooguit één regel, dus
  *      regels met dezelfde naam blijven losse plangroepen.
@@ -456,7 +458,9 @@ export function applyInvoerlijst2(state, parsed, opties = {}) {
       ...base,
       naam: row.plangroep,
       aantal: row.aantal ?? base.aantal ?? 0,
-      duur: row.duur ?? base.duur ?? 15,
+      // Geen duur in de invoerlijst: 0 min, zodat het opvalt (stap 3.1) en niet stil 15 min wordt.
+      // Een zelf ingevulde duur blijft staan, behalve 15: dat was de oude standaard bij een lege cel.
+      duur: row.duur ?? (oud && base.duur !== 15 ? (base.duur ?? 0) : 0),
       kamerIds: kamerIds.length ? kamerIds : base.kamerIds || [],
       contrast: row.contrast || base.contrast || '',
       aanvrager: row.aanvrager || base.aanvrager || '',

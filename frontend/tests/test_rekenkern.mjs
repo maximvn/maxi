@@ -519,6 +519,52 @@ test('Invoerlijst 2 twee keer inlezen: zes keer "Knie" blijven zes plangroepen m
   )
 })
 
+test('Invoerlijst 2 zonder duur: 0 min, niet ingepland, en handmatig toevoegen geeft een melding', () => {
+  const wb = XLSX.utils.book_new()
+  const kop = [
+    'Plangroep',
+    'Kamer',
+    'Met / zonder contrast',
+    'Type aanvrager',
+    'Urgentie',
+    'Aantal plekken per week',
+    'Duur afspraak',
+  ]
+  const rijen = [
+    ['Abdomen + thorax', 'MRI 1', '', '', 'Regulier', 6, null],
+    ['Knie', 'MRI 1', '', '', 'Regulier', 4, 20],
+  ]
+  XLSX.utils.book_append_sheet(
+    wb,
+    XLSX.utils.aoa_to_sheet([['Plangroepen'], [], [], [], [], [], [], kop, ...rijen]),
+    'Plangroepen'
+  )
+  const p = parseInvoerlijst2(parseWerkboek(XLSX.write(wb, { bookType: 'xlsx', type: 'buffer' }), 'duur.xlsx'))
+  let st = applyInvoerlijst1(emptyState(), parseInvoerlijst1(wb1))
+  st = applyInvoerlijst2(st, p).state
+  const abd = st.plangroepen.find((x) => x.naam === 'Abdomen + thorax')
+  assert.equal(abd.duur, 0, 'lege duur wordt 0 min, niet 15')
+  assert.equal(st.plangroepen.find((x) => x.naam === 'Knie').duur, 20)
+  // opnieuw inlezen: de oude standaard 15 wordt 0, een zelf ingevulde 25 blijft
+  const oud15 = { ...st, plangroepen: st.plangroepen.map((x) => (x.id === abd.id ? { ...x, duur: 15 } : x)) }
+  assert.equal(applyInvoerlijst2(oud15, p).state.plangroepen.find((x) => x.id === abd.id).duur, 0)
+  const eigen25 = { ...st, plangroepen: st.plangroepen.map((x) => (x.id === abd.id ? { ...x, duur: 25 } : x)) }
+  assert.equal(applyInvoerlijst2(eigen25, p).state.plangroepen.find((x) => x.id === abd.id).duur, 25)
+  const mri = abd.modId
+  st = {
+    ...st,
+    rooster: {
+      ...st.rooster,
+      sessies: [{ id: 's1', kamerId: abd.kamerIds[0], dag: 'ma', dagdeel: 'ochtend', start: '08:30', eind: '12:30' }],
+    },
+  }
+  const r = E.voorstel(st, mri)
+  assert.equal(r.onplaatsbaar[abd.id], 6)
+  assert.ok(r.meldingen.some((m) => /geen duur per afspraak/.test(m.msg)))
+  assert.equal(E.getEntry(r.state.plan, 's1').appts.filter((a) => a.pgId === abd.id).length, 0)
+  assert.match(E.voegAfspraakToe(st, 's1', abd.id).error, /nog geen duur per afspraak/)
+})
+
 test('Herstel van oud werk: dubbele plangroep-id-s worden uniek, afspraken gaan eerst naar de grootste', () => {
   const pg = (aantal, urgentie) => ({ id: 'pg_knie', modId: 'm', naam: 'Knie', aantal, duur: 20, urgentie })
   const appts = Array.from({ length: 4 }, (_, i) => ({

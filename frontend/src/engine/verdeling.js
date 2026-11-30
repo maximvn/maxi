@@ -19,10 +19,13 @@
  *   2. Elke afspraak gaat naar de toegestane sessie die daarna het minst vol is (laagste verhouding
  *      gebruikt/netto) en waar ze nog past.
  *   3. Past ze nergens, dan telt ze als onplaatsbaar ("Nog te plannen").
+ *   4. Een plangroep met duur 0 (geen vaste afspraakduur in de invoerlijst) wordt niet ingepland:
+ *      alles telt als onplaatsbaar, met een melding.
  *
  * Waar kan het misgaan en hoe zie je dat
  *   - "geen enkele sessie voldoet aan kamer/planmoment": de regels in stap 3.1 sluiten alle sessies uit.
  *   - Veel onplaatsbaar terwijl er sessies leeg zijn: die sessies zijn voor deze plangroep niet toegestaan.
+ *   - "geen duur per afspraak ingesteld": vul in stap 3.1 de duur in (stond op 0 min).
  */
 import { STAP } from './opzoeken.js'
 import { toegestaan } from './regels.js'
@@ -45,6 +48,14 @@ export function verdeelVraag(pgs, sessies, cap) {
   volgorde.forEach(({ pg, toeg }) => {
     const n = Math.max(0, Math.round(pg.aantal || 0))
     const duur = Math.max(STAP, pg.duur || STAP)
+    if (pg.duur === 0 && n > 0) {
+      onplaatsbaar[pg.id] = n
+      meldingen.push({
+        type: 'error',
+        msg: `${pg.naam}: geen duur per afspraak ingesteld (0 min, stap 3.1) — ${n} afspraken niet ingepland.`,
+      })
+      return
+    }
     if (!toeg.length && n > 0) {
       onplaatsbaar[pg.id] = n
       meldingen.push({
