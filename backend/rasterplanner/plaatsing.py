@@ -115,9 +115,11 @@ def landing(sessie: dict, entry: dict, t: float, duur: float, negeer_id: Any = N
 
 
 def plaats_op_tijd(sessie: dict, entry: dict, item: dict, t: float) -> Optional[dict[str, Any]]:
-    """Plaats ``item`` ``{id?, pgId, duur, appt?}`` op tijdstip ``t`` en schuif de rest door. Port van ``plaatsOpTijd``.
+    """Plaats ``item`` ``{id?, pgId, duur, appt?}`` op tijdstip ``t``, zonder het werk eromheen te verstoren.
 
-    Uitkomst ``{appts, flex, appt}`` of ``None`` als het niet past.
+    Port van ``plaatsOpTijd``: (1) vrije plek: niets anders schuift; (2) bezet: de dichtstbijzijnde
+    vrije plek waar het past (bij gelijke afstand de vroegste); (3) nergens plek: wat erna komt schuift
+    op, alleen zo ver als nodig (tussenruimtes blijven). Uitkomst ``{appts, flex, appt}`` of ``None``.
     """
     s1 = to_min(sessie.get("eind"))
     duur = jmax(STAP, item["duur"])
@@ -127,6 +129,30 @@ def plaats_op_tijd(sessie: dict, entry: dict, item: dict, t: float) -> Optional[
         return None
     rest = [({**a, "double": False, "partner": None} if js_is(prop(a, "partner"), item_id) else a)
             for a in entry["appts"] if not js_is(prop(a, "id"), item_id)]
+    # 1 en 2: een vrije plek, op het losgelaten tijdstip of zo dichtbij mogelijk; niets anders schuift.
+    s0 = to_min(sessie.get("start"))
+    bezig = rest + list(of(entry.get("flex"), []))
+
+    def past(st: float) -> bool:
+        """Past de afspraak op ``st`` zonder iets te raken (``past``)?"""
+        return st >= s0 and st + duur <= s1 and not any(st < b["end"] and st + duur > b["start"] for b in bezig)
+
+    vrij = start if past(start) else None
+    if vrij is None:
+        t0 = clamp(snap(t, STAP), s0, jmax(s0, s1 - duur))
+        k = 0
+        while vrij is None and k * STAP <= s1 - s0:
+            if past(t0 - k * STAP):
+                vrij = t0 - k * STAP
+            elif past(t0 + k * STAP):
+                vrij = t0 + k * STAP
+            k += 1
+    if vrij is not None:
+        basis = item.get("appt") if waar(item.get("appt")) else {"id": uid("a"), "pgId": item.get("pgId")}
+        nieuw = {**basis, "start": vrij, "end": vrij + duur, "double": False, "partner": None}
+        return {"appts": sorteer_in_place(rest + [nieuw], _op_start),
+                "flex": sorteer_in_place(list(of(entry.get("flex"), [])), _op_start), "appt": nieuw}
+    # 3: nergens plek: wat erna komt schuift op, alleen zo ver als nodig.
     vast = [f for f in of(entry.get("flex"), []) if not waar(f.get("floating"))]
     zwevend = [f for f in of(entry.get("flex"), []) if waar(f.get("floating"))]
     # dubbel geboekte paren als één blok
@@ -161,9 +187,10 @@ def plaats_op_tijd(sessie: dict, entry: dict, item: dict, t: float) -> Optional[
             flex_out.append(nf)
             toestand["cursor"] = tf + lengte
 
-    def leg(appts: list[dict], d: float, exact: Optional[float] = None) -> bool:
-        """Leg een blok afspraken (één, of een dubbel paar) vanaf de cursor of op ``exact`` (``leg``)."""
-        t0 = exact if exact is not None else vrije_plek(sessie, tmp, d, toestand["cursor"])
+    def leg(appts: list[dict], d: float, exact: Optional[float] = None, eigen: Optional[float] = None) -> bool:
+        """Leg een blok afspraken (één, of een dubbel paar) vanaf de cursor (of de eigen plek, als die later is) of op ``exact`` (``leg``)."""
+        vanaf = toestand["cursor"] if eigen is None else jmax(toestand["cursor"], eigen)
+        t0 = exact if exact is not None else vrije_plek(sessie, tmp, d, vanaf)
         if t0 is None or t0 + d > s1:
             return False
         delta = t0 - jmin(*[a["start"] for a in appts])
@@ -180,7 +207,7 @@ def plaats_op_tijd(sessie: dict, entry: dict, item: dict, t: float) -> Optional[
     if not leg([nieuw], duur, start):
         return None
     for b in staart:
-        if not leg(b["appts"], b["end"] - b["start"]):
+        if not leg(b["appts"], b["end"] - b["start"], None, b["start"]):
             return None
     # zwevende blokken die niet meer 'bereikt' zijn: op hun ankerplek als die vrij is
     for f in pending:

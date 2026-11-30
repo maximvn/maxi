@@ -129,6 +129,11 @@ is één regel in `vercel.json`. Hoe, staat in `README.md` onder *Twee varianten
 - **Geen vaste duur.** Heeft een plangroep in Invoerlijst 2 geen duur, dan wordt die 0 min in plaats
   van 15 min. Stap 3.1 toont dat met een geel label "Geen duur (0 min)". Het voorstel slaat zo'n
   plangroep over, met een melding, tot de duur is ingevuld. Dat is aangepast in JavaScript en in Python.
+- **Verplaatsen zonder de rest te verschuiven.** Zet je in de detailweergave een afspraak neer, dan
+  blijven de andere afspraken staan, met hun tussenruimtes. Is de plek bezet, dan komt de afspraak
+  op de dichtstbijzijnde vrije plek waar ze past. Alleen als er in de sessie nergens meer een gat
+  groot genoeg is, schuift wat erna komt op, en dan zo weinig mogelijk. Aangepast in JavaScript en
+  in Python.
 - **Urgentie in het raster.** In de globale weergave en in de detailweergave staat onder de naam
   een kort label met de urgentie, zoals "Regulier" of "Kort 1 wk", in de kleur van stap 3.1.
 
@@ -136,8 +141,8 @@ is één regel in `vercel.json`. Hoe, staat in `README.md` onder *Twee varianten
 
 | Opdracht | Wat het test |
 |---|---|
-| `cd backend && python -m pytest -q` | 1628 tests: rekenkern, pariteit (1475), accounts, stand, projecten, opslag (SQLite en nep-Turso), beveiliging, API |
+| `cd backend && python -m pytest -q` | 1629 tests: rekenkern, pariteit (1475), accounts, stand, projecten, opslag (SQLite en nep-Turso), beveiliging, API |
 | `cd frontend && npm test` | invoerlijsten, rekenkern en export, de middleware, de conventies en de stabiliteitstest |
-| `npm run test:e2e` | de tool doorklikken in Chromium, ook oud werk met dubbele plangroepen, zoeken, filters en slepen (27 stappen) |
+| `npm run test:e2e` | de tool doorklikken in Chromium, ook oud werk met dubbele plangroepen, zoeken, filters en slepen (28 stappen) |
 | `npm run test:build` | de bouwvarianten, rekenen in de worker en via de server, de simpele variant (9 stappen) |
 | `npm run test:accounts` | het hele verhaal met de echte server: inloggen, opslaan, projecten, beheer, CSV, uitloggen en de lokale modus (34 stappen) |

@@ -26,7 +26,9 @@
  *   2. "Zelf raster ontwerpen" haalt alleen de afspraken weg (engine wisAfspraken; de flex blijft);
  *      "Raster leegmaken" zet ook de flex terug naar de planregels (engine leegModaliteit).
  *   3. Slepen in de detailweergave: de tijd onder de bovenkant van het blok bepaalt de landingsplek
- *      (engine/plaatsing.js, plaatsOpTijd); latere afspraken schuiven op.
+ *      (engine/plaatsing.js, plaatsOpTijd). Is die plek bezet, dan komt het blok op de dichtstbijzijnde
+ *      vrije plek; de andere afspraken blijven staan. Alleen als er nergens plek is, schuift wat erna
+ *      komt op, zo weinig mogelijk.
  *   4. Een handeling die niet mag (verkeerde kamer, planmoment, geen ruimte) geeft een melding en
  *      laat de sessie kort oplichten.
  *

@@ -111,10 +111,13 @@ export function landing(sessie, entry, t, duur, negeerId = null) {
 }
 
 /**
- * Plaatst een afspraak op het losgelaten tijdstip. Alles wat ervoor staat blijft staan; de nieuwe
- * afspraak en alles wat erna komt wordt vanaf dat punt aaneensluitend herlegd — om de vaste
- * flexblokken heen, terwijl de zwevende (interval-)flexblokken opnieuw meelopen. Past het niet meer in
- * de sessie, dan null.
+ * Plaatst een afspraak op het losgelaten tijdstip, zonder het werk eromheen te verstoren:
+ * 1. Is de plek vrij, dan komt de afspraak daar en schuift er niets anders.
+ * 2. Is de plek bezet, dan komt de afspraak op de dichtstbijzijnde vrije plek waar ze past (bij
+ *    gelijke afstand de vroegste); de andere afspraken en flexblokken blijven staan.
+ * 3. Is er nergens meer plek, dan schuift alles wat erna komt op, maar alleen zo ver als nodig:
+ *    tussenruimtes blijven bewaard. Om de vaste flexblokken heen; de zwevende (interval-)flexblokken
+ *    lopen mee. Past het dan nog niet, dan null.
  * Python: `plaats_op_tijd` in backend/rasterplanner/plaatsing.py.
  * @param {object} sessie sessie `{id, kamerId, dag, dagdeel, start, eind}`
  * @param {{appts: object[], flex: object[]}} entry plan-item van de sessie
@@ -130,6 +133,33 @@ export function plaatsOpTijd(sessie, entry, item, t) {
   const rest = entry.appts
     .filter((a) => a.id !== item.id)
     .map((a) => (a.partner === item.id ? { ...a, double: false, partner: null } : a))
+  // 1 en 2: een vrije plek, op het losgelaten tijdstip of zo dichtbij mogelijk; niets anders schuift.
+  const s0 = toMin(sessie.start)
+  const bezig = [...rest, ...(entry.flex || [])]
+  const past = (st) => st >= s0 && st + duur <= s1 && !bezig.some((b) => st < b.end && st + duur > b.start)
+  let vrij = past(start) ? start : null
+  if (vrij == null) {
+    const t0 = clamp(snap(t, STAP), s0, Math.max(s0, s1 - duur))
+    for (let k = 0; vrij == null && k * STAP <= s1 - s0; k++) {
+      if (past(t0 - k * STAP)) vrij = t0 - k * STAP
+      else if (past(t0 + k * STAP)) vrij = t0 + k * STAP
+    }
+  }
+  if (vrij != null) {
+    const nieuw = {
+      ...(item.appt || { id: uid('a'), pgId: item.pgId }),
+      start: vrij,
+      end: vrij + duur,
+      double: false,
+      partner: null,
+    }
+    return {
+      appts: [...rest, nieuw].sort((a, b) => a.start - b.start),
+      flex: [...(entry.flex || [])].sort((a, b) => a.start - b.start),
+      appt: nieuw,
+    }
+  }
+  // 3: nergens plek: wat erna komt schuift op, alleen zo ver als nodig.
   const vast = (entry.flex || []).filter((f) => !f.floating)
   const zwevend = (entry.flex || []).filter((f) => f.floating)
   // dubbel geboekte paren als één blok
@@ -165,8 +195,8 @@ export function plaatsOpTijd(sessie, entry, item, t) {
       cursor = tf + len
     }
   }
-  const leg = (appts, d, exact = null) => {
-    const t0 = exact != null ? exact : vrijePlek(sessie, tmp, d, cursor)
+  const leg = (appts, d, exact = null, eigen = null) => {
+    const t0 = exact != null ? exact : vrijePlek(sessie, tmp, d, eigen == null ? cursor : Math.max(cursor, eigen))
     if (t0 == null || t0 + d > s1) return false
     const delta = t0 - Math.min(...appts.map((a) => a.start))
     appts.forEach((a) => {
@@ -186,7 +216,7 @@ export function plaatsOpTijd(sessie, entry, item, t) {
     partner: null,
   }
   if (!leg([nieuw], duur, start)) return null
-  for (const b of staart) if (!leg(b.appts, b.end - b.start)) return null
+  for (const b of staart) if (!leg(b.appts, b.end - b.start, null, b.start)) return null
   // zwevende blokken die niet meer 'bereikt' zijn: op hun ankerplek als die vrij is
   pending.forEach((f) => {
     const len = f.end - f.start

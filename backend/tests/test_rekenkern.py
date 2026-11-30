@@ -65,14 +65,31 @@ def test_handmatig_toevoegen_en_verkeerde_kamer(ct_state):
     assert "error" not in r and len(r["state"]["plan"][s["id"]]["appts"]) == 1
 
 
-def test_plaats_op_tijd_schuift_door():
+def test_plaats_op_tijd_laat_de_rest_staan():
+    """Bezette plek: de afspraak gaat naar de dichtstbijzijnde vrije plek; niets anders schuift."""
     s = {"id": "x", "start": "08:00", "eind": "12:00", "dag": "ma", "dagdeel": "ochtend"}
-    entry = {"appts": [{"id": "a1", "pgId": "A", "start": 480, "end": 500}, {"id": "a2", "pgId": "A", "start": 500, "end": 520},
-                       {"id": "a3", "pgId": "B", "start": 520, "end": 535}], "flex": [{"id": "f", "start": 540, "end": 550}]}
+    entry = {"appts": [{"id": "a1", "pgId": "A", "start": 480, "end": 500}, {"id": "a2", "pgId": "A", "start": 505, "end": 525},
+                       {"id": "a3", "pgId": "B", "start": 530, "end": 545}], "flex": [{"id": "f", "start": 600, "end": 610}]}
     with met_teller():
-        r = plaats_op_tijd(s, entry, {"pgId": "C", "duur": 15}, 500)
+        r = plaats_op_tijd(s, entry, {"pgId": "C", "duur": 15}, 510)
     starts = {a["id"]: a["start"] for a in r["appts"]}
-    assert r["appt"]["start"] == 500 and starts["a1"] == 480 and starts["a2"] == 515 and starts["a3"] == 550
+    assert (starts["a1"], starts["a2"], starts["a3"]) == (480, 505, 530), "de tussenruimtes van 5 min blijven"
+    assert r["appt"]["start"] == 545, "de eerste vrije plek waar 15 min past, het dichtst bij 08:30"
+    assert r["flex"] == entry["flex"]
+
+
+def test_plaats_op_tijd_vol_schuift_alleen_zo_ver_als_nodig():
+    """Geen gat groot genoeg: wat erna komt schuift op, maar alleen zo ver als nodig; a4 blijft staan."""
+    s = {"id": "x", "start": "08:00", "eind": "09:20", "dag": "ma", "dagdeel": "ochtend"}
+    entry = {"appts": [{"id": "a1", "pgId": "A", "start": 480, "end": 495}, {"id": "a2", "pgId": "A", "start": 505, "end": 515},
+                       {"id": "a3", "pgId": "B", "start": 525, "end": 530}, {"id": "a4", "pgId": "B", "start": 550, "end": 555}],
+             "flex": []}
+    with met_teller():
+        r = plaats_op_tijd(s, entry, {"pgId": "C", "duur": 25}, 495)
+    starts = {a["id"]: a["start"] for a in r["appts"]}
+    assert r["appt"]["start"] == 495 and starts["a1"] == 480
+    assert (starts["a2"], starts["a3"]) == (520, 530), "a2 en a3 schuiven op"
+    assert starts["a4"] == 550, "a4 had genoeg ruimte en blijft staan (vroeger schoof hij naar 535)"
 
 
 def test_job_met_spoor(ct_state):

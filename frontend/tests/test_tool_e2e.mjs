@@ -267,6 +267,19 @@ await stap('ongedaan maken met Ctrl+Z', async () => {
   await q.waitForTimeout(300)
   assert.notEqual(await q.locator('.dsess').first().locator('.appt').first().getAttribute('title'), voor)
 })
+await stap('detail: op een bezette plek loslaten laat alle andere afspraken staan', async () => {
+  const sessie = q.locator('.dsess').first()
+  const tijden = () =>
+    sessie.locator('.appt').evaluateAll((els) => els.map((e) => e.getAttribute('title').split('. Sleep')[0]))
+  const voor = await tijden()
+  const a = sessie.locator('.appt').nth(1)
+  const eigen = (await a.getAttribute('title')).split('. Sleep')[0]
+  const doel = await sessie.locator('.appt').nth(3).boundingBox()
+  await sleep(q, await a.boundingBox(), doel.x + 60, doel.y + doel.height / 2)
+  const na = await tijden()
+  assert.equal(na.length, voor.length)
+  for (const t of voor.filter((x) => x !== eigen)) assert.ok(na.includes(t), `verschoven: ${t}`)
+})
 await stap('donker thema', async () => {
   await q.getByRole('button', { name: 'Donker' }).click()
   await q.waitForTimeout(200)

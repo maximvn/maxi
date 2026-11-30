@@ -89,7 +89,7 @@ verwijderen, "één minder").
 - `bezet` — Bezette blokken in een sessie: afspraken (behalve ``negeer_id`` en zijn dubbel) en flex. Port van ``bezet``.
 - `vrije_plek` — Eerste startmoment ≥ ``vanaf`` waarop ``duur`` minuten vrij zijn, anders ``None``. Port van ``vrijePlek``.
 - `landing` — Waar komt een afspraak die op ``t`` wordt losgelaten echt te staan? ``None`` = past niet. Port van ``landing``.
-- `plaats_op_tijd` — Plaats ``item`` ``{id?, pgId, duur, appt?}`` op tijdstip ``t`` en schuif de rest door. Port van ``plaatsOpTijd``.
+- `plaats_op_tijd` — Plaats ``item`` ``{id?, pgId, duur, appt?}`` op tijdstip ``t``, zonder het werk eromheen te verstoren.
 - `voeg_afspraak_toe` — Afspraak van plangroep ``pg_id`` in een sessie zetten (op ``vanaf`` of de eerste vrije plek). Port van ``voegAfspraakToe``.
 - `verwijder_afspraak` — Eén afspraak weghalen. Port van ``verwijderAfspraak``.
 - `verwijder_laatste` — De laatste afspraak van een plangroep uit een sessie halen (de knop "−"). Port van ``verwijderLaatste``.

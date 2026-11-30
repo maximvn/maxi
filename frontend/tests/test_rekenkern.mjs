@@ -368,40 +368,53 @@ test('Zwevende intervalflex: 5 min per 30 min kost geen extra gaten', () => {
   assert.equal(rest.length, 20 - appts.length)
 })
 
-test('plaatsOpTijd: landt op het losgelaten moment, latere afspraken schuiven op om flex heen', () => {
+test('plaatsOpTijd: vrije plek precies daar; bezette plek de dichtstbijzijnde vrije; de rest blijft staan', () => {
   const s = { id: 'x', start: '08:00', eind: '12:00', dag: 'ma', dagdeel: 'ochtend' }
   const entry = {
     appts: [
       { id: 'a1', pgId: 'A', start: 480, end: 500 },
-      { id: 'a2', pgId: 'A', start: 500, end: 520 },
-      { id: 'a3', pgId: 'B', start: 520, end: 535 },
+      { id: 'a2', pgId: 'A', start: 505, end: 525 },
+      { id: 'a3', pgId: 'B', start: 530, end: 545 },
     ],
-    flex: [{ id: 'f', start: 540, end: 550 }],
+    flex: [{ id: 'f', start: 600, end: 610 }],
   }
-  // los op 08:20 (= start van a2) → nieuwe komt vóór a2, a2 en a3 schuiven op, a3 springt over het flexblok heen
-  const r = E.plaatsOpTijd(s, entry, { pgId: 'C', duur: 15 }, 500)
-  assert.ok(r)
-  const by = Object.fromEntries(r.appts.map((a) => [a.id, a]))
-  assert.equal(r.appt.start, 500)
-  assert.equal(by.a1.start, 480)
-  assert.equal(by.a2.start, 515)
-  assert.equal(by.a3.start, 550)
-  r.appts.forEach((a) =>
-    r.appts.forEach((b) => {
-      if (a !== b) assert.ok(a.end <= b.start || b.end <= a.start)
-    })
-  )
-  // los in de tweede helft van a1 → erna
-  const r2 = E.plaatsOpTijd(s, entry, { pgId: 'C', duur: 15 }, 495)
-  assert.equal(r2.appt.start, 500)
-  // verplaatsen binnen dezelfde sessie: a3 naar 08:00 → a1/a2 schuiven op, gat waar a3 stond
+  const starts = (r) => Object.fromEntries(r.appts.map((a) => [a.id, a.start]))
+  // vrije plek: precies op het losgelaten tijdstip, niets anders schuift
+  const vrij = E.plaatsOpTijd(s, entry, { pgId: 'C', duur: 15 }, 620)
+  assert.equal(vrij.appt.start, 620)
+  assert.deepEqual([starts(vrij).a1, starts(vrij).a2, starts(vrij).a3], [480, 505, 530])
+  // bezette plek (08:30, in a2): de dichtstbijzijnde vrije plek waar 15 min past; tussenruimtes van 5 min blijven
+  const bezet = E.plaatsOpTijd(s, entry, { pgId: 'C', duur: 15 }, 510)
+  assert.equal(bezet.appt.start, 545)
+  assert.deepEqual([starts(bezet).a1, starts(bezet).a2, starts(bezet).a3], [480, 505, 530])
+  assert.deepEqual(bezet.flex, entry.flex)
+  // verplaatsen binnen de sessie naar een bezette plek: a3 komt zo dicht mogelijk, a1 en a2 blijven staan
   const r3 = E.plaatsOpTijd(s, entry, { id: 'a3', pgId: 'B', duur: 15, appt: entry.appts[2] }, 480)
-  const b3 = Object.fromEntries(r3.appts.map((a) => [a.id, a]))
-  assert.equal(b3.a3.start, 480)
-  assert.equal(b3.a1.start, 495)
-  assert.equal(b3.a2.start, 515)
+  assert.deepEqual([starts(r3).a1, starts(r3).a2], [480, 505])
+  assert.equal(starts(r3).a3, 525, 'de eerste plek waar a3 past, het dichtst bij 08:00')
   assert.equal(r3.appts.length, 3)
-  // past niet meer → null
+  // geen gat groot genoeg: wat erna komt schuift op, alleen zo ver als nodig (a4 blijft staan)
+  const krap = { id: 'k', start: '08:00', eind: '09:20', dag: 'ma', dagdeel: 'ochtend' }
+  const e4 = {
+    appts: [
+      { id: 'a1', pgId: 'A', start: 480, end: 495 },
+      { id: 'a2', pgId: 'A', start: 505, end: 515 },
+      { id: 'a3', pgId: 'B', start: 525, end: 530 },
+      { id: 'a4', pgId: 'B', start: 550, end: 555 },
+    ],
+    flex: [],
+  }
+  const r4 = E.plaatsOpTijd(krap, e4, { pgId: 'C', duur: 25 }, 495)
+  assert.equal(r4.appt.start, 495)
+  assert.deepEqual([starts(r4).a1, starts(r4).a2, starts(r4).a3, starts(r4).a4], [480, 520, 530, 550])
+  ;[vrij, bezet, r3, r4].forEach((r) =>
+    r.appts.forEach((a) =>
+      r.appts.forEach((b) => {
+        if (a !== b) assert.ok(a.end <= b.start || b.end <= a.start)
+      })
+    )
+  )
+  // past nergens meer → null
   const vol = {
     appts: Array.from({ length: 12 }, (_, i) => ({ id: 'v' + i, pgId: 'A', start: 480 + i * 20, end: 500 + i * 20 })),
     flex: [],

@@ -37,7 +37,7 @@ cd frontend && npm install          # eenmalig
 npm run dev                         # de tool op http://localhost:5173 (rekent in de browser)
 npm test                            # rekenkern, invoerlijsten, export, conventies en de stabiliteitstest
 npm run build:html                  # het losse bestand dist/radiologie_rasterplanner_2.html
-npm run test:e2e                    # de tool doorklikken in Chromium (27 stappen)
+npm run test:e2e                    # de tool doorklikken in Chromium (28 stappen)
 npm run test:build                  # alle bouwvarianten + rekenen via de Python-server
 
 cd backend && pip install -r requirements.txt
@@ -108,7 +108,7 @@ dag + dagdeel), contrast, aanvrager, urgentie. Verrichtingen zijn als referentie
 per interval), live teruggerekend naar % flex en benutting; groepering (gespreid / wave); planmethodieken
 (korte afspraken eerst, eerste afspraak dubbel) met volgorde. Kamerbinding uit 3.1 is altijd leidend.
 
-**Stap 3.3 · Ontwerpen planraster** — Voorstelraster door AI, zelf ontwerpen (de afspraken weg, de flex blijft staan) of het raster leegmaken (ook de flex terug naar de planregels). Rechts staan de plangroepen met ingepland / te plannen, elk met het urgentielabel in de kleur van stap 3.1. Je kunt zoeken en filteren op plangroep, aantal plekken en urgentie. Plangroepen met 0 plekken zijn standaard verborgen. Elke plangroep is een losse regel, ook als er meer zijn met dezelfde naam. In beide weergaven staat onder de naam een kort urgentielabel, zoals "Regulier" of "Kort 1 wk".
+**Stap 3.3 · Ontwerpen planraster** — Voorstelraster door AI, zelf ontwerpen (de afspraken weg, de flex blijft staan) of het raster leegmaken (ook de flex terug naar de planregels). Rechts staan de plangroepen met ingepland / te plannen, elk met het urgentielabel in de kleur van stap 3.1. Je kunt zoeken en filteren op plangroep, aantal plekken en urgentie. Plangroepen met 0 plekken zijn standaard verborgen. Elke plangroep is een losse regel, ook als er meer zijn met dezelfde naam. Verplaats je een afspraak, dan blijven de andere staan; op een bezette plek komt ze op de dichtstbijzijnde vrije plek. In beide weergaven staat onder de naam een kort urgentielabel, zoals "Regulier" of "Kort 1 wk".
 Per kamer (knoppen) de week ma–vr (weekend verschijnt als er sessies zijn):
 - *Weergave 1 · Globaal*: sessies uit stap 2 (wijzigen synchroniseert terug), plangroepen per sessie met
   tellers, foutmelding bij een plangroep op een niet-toegestane kamer/dag/dagdeel, benutting per sessie in %
