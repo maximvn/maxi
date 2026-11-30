@@ -126,6 +126,8 @@ is één regel in `vercel.json`. Hoe, staat in `README.md` onder *Twee varianten
   en urgentie. Plangroepen met 0 plekken zijn standaard verborgen. Elke plangroep heeft het
   urgentielabel in dezelfde kleur als in stap 3.1.
 - **Stap 3.1.** Per plangroep staat er nu "plekken per week" in plaats van minuten per week.
+- **Urgentie in het raster.** In de globale weergave en in de detailweergave staat onder de naam
+  een kort label met de urgentie, zoals "Regulier" of "Kort 1 wk", in de kleur van stap 3.1.
 
 ## Tests (allemaal groen bij de laatste commit)
 

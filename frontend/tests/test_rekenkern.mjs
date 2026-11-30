@@ -45,7 +45,7 @@ import { bouwWerkboek } from '../src/lib/exporter.js'
 import { toMin } from '../src/lib/util.js'
 import { parseWerkboek } from '../src/excel/excelParse.js'
 import { herstelPlangroepIds } from '../src/lib/herstel.js'
-import { filterBalans, urgentieKeuzes } from '../src/modules/stap33/filter.js'
+import { filterBalans, urgentieKeuzes, urgentieKort } from '../src/modules/stap33/filter.js'
 
 const require = createRequire(import.meta.url)
 const XLSX = require('xlsx')
@@ -570,6 +570,17 @@ test('Paneel stap 3.3: zoeken, 0 plekken verborgen, filter op plangroep en urgen
   assert.deepEqual(ids({ naam: 'Knie', plekken: 'alle' }), ['1', '2', '3'])
   assert.deepEqual(ids({ urgenties: ['Spoed', 'Semi-spoed'] }), ['3', '4'])
   assert.deepEqual(ids({ urgenties: [''], plekken: 'alle' }), ['5'], '"" = zonder urgentie')
+  assert.deepEqual(
+    [
+      'Acuut/z.s.m.',
+      'Korte termijn (1 week)',
+      'Korte termijn (2 weken)',
+      'Regulier',
+      'Iets heel anders dan dit',
+      '',
+    ].map(urgentieKort),
+    ['Acuut', 'Kort 1 wk', 'Kort 2 wk', 'Regulier', 'Iets heel a…', '']
+  )
   assert.deepEqual(
     urgentieKeuzes(bal).map((u) => [u.key, u.tone, u.n]),
     [

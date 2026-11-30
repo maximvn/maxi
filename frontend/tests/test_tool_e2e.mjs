@@ -402,9 +402,11 @@ try {
     const lijnen = d.locator('.gsess').first().locator('.pgline').filter({ hasText: 'Knie' })
     assert.equal(await lijnen.count(), 1, 'in de sessie staat één regel Knie')
     assert.equal((await lijnen.first().locator('b').innerText()).trim(), '1')
+    assert.equal((await lijnen.first().locator('.ulabel').innerText()).trim(), 'Regulier', 'urgentie achter de naam')
     await d.getByText('Weergave 2 · Detail').click()
     await d.waitForTimeout(400)
     assert.equal(await d.locator('.appt').filter({ hasText: 'Knie' }).count(), 1, 'detail toont dezelfde ene afspraak')
+    assert.match(await d.locator('.appt').filter({ hasText: 'Knie' }).first().innerText(), /Regulier/)
   })
   await stap('stap 3.1 toont plekken per week in plaats van minuten', async () => {
     await d.locator('.substep').nth(0).click()

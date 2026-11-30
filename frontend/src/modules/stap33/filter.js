@@ -11,7 +11,8 @@
  * Invoer
  *   De balans (engine balans: `[{pg, gepland, aantal, rest}]`) en de filterkeuzes.
  * Uitvoer
- *   De zichtbare regels, en per filter de keuzes die er in deze modaliteit toe doen.
+ *   De zichtbare regels, per filter de keuzes die er in deze modaliteit toe doen, en de korte
+ *   urgentienaam met kleur voor de labels in het raster (urgentieKort, urgentieTone).
  *
  * Hoe het werkt
  *   1. Zoeken kijkt in naam, urgentie, contrast en aanvrager, zonder op hoofdletters of accenten te letten.
@@ -113,3 +114,25 @@ export function urgentieKeuzes(bal) {
  * @returns {string}
  */
 export const urgentieTone = (urgentie) => urgentieInfo(urgentie)?.tone || 'soft'
+
+/** Korte namen voor de urgentie, voor de smalle regels in het raster. */
+const KORT = {
+  'Acuut/z.s.m.': 'Acuut',
+  Spoed: 'Spoed',
+  'Semi-spoed': 'Semi-spoed',
+  'Korte termijn (1 week)': 'Kort 1 wk',
+  'Korte termijn (2 weken)': 'Kort 2 wk',
+  Regulier: 'Regulier',
+}
+
+/**
+ * Korte naam van een urgentie voor in het raster ("Kort 1 wk"); onbekende tekst ingekort tot 12 tekens.
+ * @param {string} urgentie
+ * @returns {string} lege tekst als er geen urgentie is
+ */
+export const urgentieKort = (urgentie) => {
+  if (!urgentie) return ''
+  if (KORT[urgentie]) return KORT[urgentie]
+  const t = String(urgentie).trim()
+  return t.length > 12 ? t.slice(0, 11) + '…' : t
+}

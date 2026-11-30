@@ -22,6 +22,7 @@
  * Hoe het werkt
  *   1. Hoogte per minuut = zoom; de tijdas loopt van de vroegste start tot het laatste einde.
  *   2. Tijdens het slepen toont een lijn waar de afspraak zal landen.
+ *   3. Elke afspraak toont achter de naam de urgentie als kort label in de kleur van stap 3.1.
  *
  * Waar kan het misgaan en hoe zie je dat
  *   - Een afspraak landt anders dan verwacht: zie engine/plaatsing.js (landing).
@@ -30,6 +31,7 @@ import React from 'react'
 import { Icon } from '../../ui/index.js'
 import { toMin, fmt, clamp, snap, sum, DAG_LABEL, DAGDEEL_LABEL } from '../../lib/util.js'
 import { bereik, sleepKlasse } from './helpers.js'
+import { urgentieKort, urgentieTone } from './filter.js'
 import * as E from '../../engine/index.js'
 
 /**
@@ -64,6 +66,7 @@ export default function Detail({
   const uren = []
   for (let t = lo; t <= hi; t += 30) uren.push(t)
   const pgNaam = (id) => E.pgById(state, id)?.naam || '?'
+  const pgUrg = (id) => E.pgById(state, id)?.urgentie || ''
   // dropline: tijd onder de muis in de sessie waar overheen gesleept wordt
   let dropline = null
   if (
@@ -207,7 +210,7 @@ export default function Detail({
                     return (
                       <div
                         key={a.id}
-                        className={`appt ${dbl ? 'dbl' : ''} ${second ? 'second' : ''} ${selAppt === a.id ? 'sel' : ''} ${drag?.payload?.apptId === a.id ? 'dragging' : ''}`}
+                        className={`appt ${hh >= 30 ? 'hoog' : ''} ${dbl ? 'dbl' : ''} ${second ? 'second' : ''} ${selAppt === a.id ? 'sel' : ''} ${drag?.payload?.apptId === a.id ? 'dragging' : ''}`}
                         style={{
                           top: (a.start - s0) * zoom + 1,
                           height: hh - 2,
@@ -226,10 +229,17 @@ export default function Detail({
                           setSelAppt(selAppt === a.id ? null : a.id)
                           setSelSessie(s.id)
                         }}
-                        title={`${pgNaam(a.pgId)} · ${fmt(a.start)}–${fmt(a.end)} (${a.end - a.start} min)${a.double ? ' · dubbel geboekt (Bailey-Welch)' : ''}. Sleep om te verplaatsen; naar de prullenbak rechts om te verwijderen.`}
+                        title={`${pgNaam(a.pgId)}${pgUrg(a.pgId) ? ` (${pgUrg(a.pgId)})` : ''} · ${fmt(a.start)}–${fmt(a.end)} (${a.end - a.start} min)${a.double ? ' · dubbel geboekt (Bailey-Welch)' : ''}. Sleep om te verplaatsen; naar de prullenbak rechts om te verwijderen.`}
                       >
                         <span className="truncate">{pgNaam(a.pgId)}</span>
-                        {hh >= 16 && <small>{fmt(a.start)}</small>}
+                        <span className="meta">
+                          {pgUrg(a.pgId) && hh >= 12 && (
+                            <span className={`ulabel ${urgentieTone(pgUrg(a.pgId))}`}>
+                              {urgentieKort(pgUrg(a.pgId))}
+                            </span>
+                          )}
+                          {hh >= 16 && <small>{fmt(a.start)}</small>}
+                        </span>
                         <button
                           type="button"
                           className="x"

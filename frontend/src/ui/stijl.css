@@ -2237,24 +2237,54 @@ select.input {
   text-decoration: underline;
   font-size: inherit;
 }
-.udot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  margin-right: 5px;
-  vertical-align: 1px;
+.ulabel {
   flex: none;
-  background: var(--muted);
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  background: var(--surface-3);
+  color: var(--ink-2);
 }
-.udot.danger {
-  background: var(--danger);
+.ulabel.danger {
+  background: var(--danger-soft);
+  color: var(--danger);
 }
-.udot.warn {
-  background: var(--warn);
+.ulabel.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
 }
-.udot.info {
-  background: var(--info);
+.ulabel.info {
+  background: var(--info-soft);
+  color: var(--info);
+}
+.appt .meta {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  margin-left: 6px;
+}
+.appt .meta small {
+  margin-left: 0;
+}
+.appt .meta .ulabel + small {
+  margin-left: 6px;
+}
+/* Hoge blokken: naam boven, urgentie en tijd eronder, zodat de naam niet wordt afgekapt. */
+.appt.hoog {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+}
+.appt.hoog > .truncate {
+  max-width: 100%;
+}
+.appt.hoog .meta {
+  margin-left: 0;
 }
 .balrow .urglabel {
   height: 18px;
@@ -2384,11 +2414,21 @@ select.input {
   background: var(--tint-soft);
   color: var(--tint-ink);
 }
+/* Naam boven, het urgentielabel eronder. */
 .gsess .pgline .nm {
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-width: 0;
+  text-align: left;
+}
+.gsess .pgline .nm > .truncate {
+  max-width: 100%;
 }
 .gsess .pgline .ct {
   display: inline-flex;
